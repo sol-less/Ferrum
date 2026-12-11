@@ -1,0 +1,19 @@
+# rust build artifacts
+/target/
+
+# generated build files
+/build/
+
+# ide/editor
+.idea/
+.vscode/
+*.swp
+*.swo
+
+# operating system
+.DS_Store
+Thumbs.db
+
+# temporary files
+*.tmp
+*.bak
