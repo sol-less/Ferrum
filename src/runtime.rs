@@ -34,6 +34,12 @@ pub mod qobject {
 
         #[namespace = "ferrum"]
         fn register_types();
+
+        #[namespace = "ferrum"]
+        fn start_ipc_server(path: &QString) -> bool;
+
+        #[namespace = "ferrum"]
+        fn install_icon_provider(engine: Pin<&mut QQmlEngine>);
     }
 
     unsafe extern "RustQt" {
@@ -83,6 +89,14 @@ pub fn register_engine(engine: Pin<&mut QQmlEngine>) {
 
 pub fn use_layer_shell() -> bool {
     qobject::use_layer_shell()
+}
+
+pub fn start_ipc(path: &str) -> bool {
+    qobject::start_ipc_server(&QString::from(path))
+}
+
+pub fn install_icons(engine: Pin<&mut QQmlEngine>) {
+    qobject::install_icon_provider(engine);
 }
 
 pub fn register_types() {

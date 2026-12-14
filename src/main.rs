@@ -5,28 +5,34 @@ macro_rules! log {
     }};
 }
 
+mod apps;
 mod bus;
 mod cli;
 mod config;
+mod files;
 mod hyprland;
+mod ipc;
 mod luaconfig;
 mod mpris;
 mod notifications;
 mod runtime;
+mod sockets;
+mod system;
 
 use clap::Parser;
-use cli::{CheckArgs, Cli, Command, RunArgs};
+use cli::{CallArgs, CheckArgs, Cli, Command, RunArgs};
 use config::Config;
 use cxx_qt_lib::{QGuiApplication, QQmlApplicationEngine, QString, QUrl};
 use std::process::ExitCode;
 use std::time::Duration;
 
-const BOOTSTRAP: &str = "qrc:/qt/qml/Ferrum/qml/Bootstrap.qml";
+const BOOTSTRAP: &str = "qrc:/qt/qml/Ferrum/Runtime/qml/Bootstrap.qml";
 
 fn main() -> ExitCode {
     match Cli::parse().command {
         Command::Run(args) => run(args),
         Command::Check(args) => check(args),
+        Command::Call(args) => call(args),
     }
 }
 
@@ -95,8 +101,75 @@ fn detach_from_terminal() {
     }
 }
 
+fn call(args: CallArgs) -> ExitCode {
+    let socket = ipc::socket_path(args.socket.as_ref());
+
+    if args.list || args.name.is_none() {
+        return match ipc::request(&socket, &serde_json::json!({ "cmd": "list" })) {
+            Ok(reply) => {
+                let handlers = reply["handlers"].as_array().cloned().unwrap_or_default();
+                if handlers.is_empty() {
+                    println!("no handlers registered");
+                }
+                for handler in handlers {
+                    println!("{}", handler["name"].as_str().unwrap_or(""));
+                    for function in handler["functions"].as_array().cloned().unwrap_or_default() {
+                        let params: Vec<String> = function["params"]
+                            .as_array()
+                            .cloned()
+                            .unwrap_or_default()
+                            .iter()
+                            .map(|p| p.as_str().unwrap_or("").to_string())
+                            .collect();
+                        println!("  {}({})", function["name"].as_str().unwrap_or(""), params.join(", "));
+                    }
+                }
+                ExitCode::SUCCESS
+            }
+            Err(message) => {
+                log!("ferrum: {message}");
+                ExitCode::FAILURE
+            }
+        };
+    }
+
+    let name = args.name.unwrap_or_default();
+    let Some(section) = args.section else {
+        log!("ferrum: missing SECTION, try `ferrum call --list`");
+        return ExitCode::FAILURE;
+    };
+    let payload = serde_json::json!({
+        "cmd": "call",
+        "name": name,
+        "function": section,
+        "args": args.values,
+    });
+    match ipc::request(&socket, &payload) {
+        Ok(reply) if reply["ok"] == serde_json::json!(true) => {
+            let result = reply["result"].as_str().unwrap_or("");
+            if !result.is_empty() {
+                println!("{result}");
+            }
+            ExitCode::SUCCESS
+        }
+        Ok(reply) => {
+            log!("ferrum: {}", reply["error"].as_str().unwrap_or("call failed"));
+            ExitCode::FAILURE
+        }
+        Err(message) => {
+            log!("ferrum: {message}");
+            ExitCode::FAILURE
+        }
+    }
+}
+
 fn run(args: RunArgs) -> ExitCode {
     detach_from_terminal();
+    let socket = ipc::socket_path(args.socket.as_ref());
+    if !args.force && ipc::alive(&socket) {
+        log!("ferrum: already running (socket {}), use --force to start anyway", socket.display());
+        return ExitCode::FAILURE;
+    }
     let (dir, entry) = match config::resolve_entry(args.dir, &args.entry) {
         Ok(found) => found,
         Err(message) => {
@@ -137,7 +210,11 @@ fn run(args: RunArgs) -> ExitCode {
                 .add_import_path(&QString::from(path.to_string_lossy().as_ref()));
         }
         runtime::register_engine(engine.as_mut().as_qqmlengine());
+        runtime::install_icons(engine.as_mut().as_qqmlengine());
         engine.as_mut().load(&QUrl::from(BOOTSTRAP));
+    }
+    if !runtime::start_ipc(&socket.to_string_lossy()) {
+        log!("ferrum: cannot listen on {}, `ferrum call` will not work", socket.display());
     }
 
     let code = match app.as_mut() {

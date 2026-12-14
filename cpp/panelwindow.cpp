@@ -35,6 +35,17 @@ void followWindowScreen(W *, long)
 {
 }
 
+template<typename W>
+auto requestSize(W *window, const QSize &size, int) -> decltype(window->setDesiredSize(size), void())
+{
+    window->setDesiredSize(size);
+}
+
+template<typename W>
+void requestSize(W *, const QSize &, long)
+{
+}
+
 }
 #endif
 
@@ -45,6 +56,56 @@ PanelWindow::PanelWindow(QWindow *parent)
 {
     connect(m_anchors, &PanelAnchors::changed, this, &PanelWindow::apply);
     connect(m_margins, &PanelMargins::changed, this, &PanelWindow::apply);
+    connect(this, &QWindow::widthChanged, this, [this] {
+        updateMask();
+        if (m_complete) {
+            apply();
+        }
+    });
+    connect(this, &QWindow::heightChanged, this, [this] {
+        updateMask();
+        if (m_complete) {
+            apply();
+        }
+    });
+}
+
+void PanelWindow::setMaskItem(QQuickItem *item)
+{
+    if (m_mask == item) {
+        return;
+    }
+    if (m_mask) {
+        m_mask->disconnect(this);
+    }
+    m_mask = item;
+    if (m_mask) {
+        connect(m_mask, &QQuickItem::xChanged, this, &PanelWindow::updateMask);
+        connect(m_mask, &QQuickItem::yChanged, this, &PanelWindow::updateMask);
+        connect(m_mask, &QQuickItem::widthChanged, this, &PanelWindow::updateMask);
+        connect(m_mask, &QQuickItem::heightChanged, this, &PanelWindow::updateMask);
+        connect(m_mask, &QObject::destroyed, this, [this] {
+            m_mask = nullptr;
+            updateMask();
+        });
+    }
+    updateMask();
+    emit maskChanged();
+}
+
+void PanelWindow::updateMask()
+{
+    QRegion region;
+    if (m_mask) {
+        const QRect rect = m_mask->mapRectToScene(QRectF(0, 0, m_mask->width(), m_mask->height())).toAlignedRect();
+        region = rect.isEmpty() ? QRegion(QRect(0, 0, 1, 1)) : QRegion(rect);
+    }
+    if (region == m_appliedMask) {
+        return;
+    }
+    m_appliedMask = region;
+    QWindow::setMask(region);
+    update();
 }
 
 void PanelWindow::classBegin()
@@ -107,6 +168,7 @@ void PanelWindow::apply()
     shell->setScope(m_scope);
     shell->setMargins(QMargins(m_margins->left(), m_margins->top(), m_margins->right(), m_margins->bottom()));
     followWindowScreen(shell, 0);
+    requestSize(shell, QSize(width(), height()), 0);
     pinOutput(shell, QWindow::screen(), 0);
 #endif
 }

@@ -12,6 +12,7 @@ pub struct Cli {
 pub enum Command {
     Run(RunArgs),
     Check(CheckArgs),
+    Call(CallArgs),
 }
 
 #[derive(Args)]
@@ -39,6 +40,30 @@ pub struct RunArgs {
 
     #[arg(long, value_name = "FILE", env = "FERRUM_CONFIG")]
     pub config: Option<PathBuf>,
+
+    #[arg(long, value_name = "FILE", env = "FERRUM_SOCKET")]
+    pub socket: Option<PathBuf>,
+
+    #[arg(long)]
+    pub force: bool,
+}
+
+#[derive(Args)]
+pub struct CallArgs {
+    #[arg(value_name = "NAME")]
+    pub name: Option<String>,
+
+    #[arg(value_name = "SECTION")]
+    pub section: Option<String>,
+
+    #[arg(value_name = "VALUE")]
+    pub values: Vec<String>,
+
+    #[arg(long)]
+    pub list: bool,
+
+    #[arg(long, value_name = "FILE", env = "FERRUM_SOCKET")]
+    pub socket: Option<PathBuf>,
 }
 
 #[derive(Args)]

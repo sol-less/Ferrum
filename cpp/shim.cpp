@@ -1,6 +1,7 @@
 #include "shim.h"
 
 #include "panelwindow.h"
+#include "ipc.h"
 
 #include <QtCore/QJsonArray>
 #include <QtCore/QJsonDocument>
@@ -37,6 +38,7 @@ void register_types()
     qmlRegisterType<PanelWindow>("Ferrum.Shell", 1, 0, "PanelWindow");
     qmlRegisterUncreatableType<PanelAnchors>("Ferrum.Shell", 1, 0, "PanelAnchors", "PanelAnchors is a grouped property");
     qmlRegisterUncreatableType<PanelMargins>("Ferrum.Shell", 1, 0, "PanelMargins", "PanelMargins is a grouped property");
+    qmlRegisterType<IpcHandler>("Ferrum.Ipc", 1, 0, "IpcHandler");
     qmlRegisterSingletonType<ScreenModel>("Ferrum.Shell", 1, 0, "Screens", [](QQmlEngine *, QJSEngine *) -> QObject * {
         return new ScreenModel;
     });

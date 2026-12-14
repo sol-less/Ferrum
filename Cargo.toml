@@ -1,6 +1,6 @@
 [package]
 name = "ferrum"
-version = "1.0.0-prototype.4"
+version = "1.0.0-prototype.8"
 edition = "2021"
 build = "build.rs"
 description = "QML shell runtime with hot reload"

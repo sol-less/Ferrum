@@ -54,23 +54,63 @@ fn main() {
     CxxQtBuilder::new()
         .qt_module("Qml")
         .qt_module("Quick")
+        .qt_module("Network")
         .qml_module(QmlModule {
-            uri: "Ferrum",
-            rust_files: &[
-                "src/runtime.rs",
-                "src/hyprland.rs",
-                "src/mpris.rs",
-                "src/notifications.rs",
-                "src/luaconfig.rs",
-            ],
+            uri: "Ferrum.Runtime",
+            rust_files: &["src/runtime.rs"],
             qml_files: &["qml/Bootstrap.qml"],
             ..Default::default()
         })
+        .qml_module(QmlModule {
+            uri: "Ferrum.Hyprland",
+            rust_files: &["src/hyprland.rs"],
+            qml_files: &[] as &[&str],
+            ..Default::default()
+        })
+        .qml_module(QmlModule {
+            uri: "Ferrum.Mpris",
+            rust_files: &["src/mpris.rs"],
+            qml_files: &[] as &[&str],
+            ..Default::default()
+        })
+        .qml_module(QmlModule {
+            uri: "Ferrum.Notifications",
+            rust_files: &["src/notifications.rs"],
+            qml_files: &[] as &[&str],
+            ..Default::default()
+        })
+        .qml_module(QmlModule {
+            uri: "Ferrum.System",
+            rust_files: &["src/system.rs"],
+            qml_files: &[] as &[&str],
+            ..Default::default()
+        })
+        .qml_module(QmlModule {
+            uri: "Ferrum.Io",
+            rust_files: &["src/files.rs", "src/sockets.rs"],
+            qml_files: &[] as &[&str],
+            ..Default::default()
+        })
+        .qml_module(QmlModule {
+            uri: "Ferrum.Apps",
+            rust_files: &["src/apps.rs"],
+            qml_files: &[] as &[&str],
+            ..Default::default()
+        })
+        .qml_module(QmlModule {
+            uri: "Ferrum.Config",
+            rust_files: &["src/luaconfig.rs"],
+            qml_files: &[] as &[&str],
+            ..Default::default()
+        })
         .qobject_header("cpp/panelwindow.h")
+        .qobject_header("cpp/ipc.h")
         .cc_builder(|cc| {
             cc.include("cpp");
             cc.file("cpp/shim.cpp");
             cc.file("cpp/panelwindow.cpp");
+            cc.file("cpp/ipc.cpp");
+            cc.file("cpp/icons.cpp");
             if let Some(found) = &layer_shell {
                 cc.include(&found.include);
                 cc.define("FERRUM_LAYER_SHELL", None);
@@ -93,4 +133,7 @@ fn main() {
     println!("cargo::rerun-if-changed=cpp/shim.cpp");
     println!("cargo::rerun-if-changed=cpp/panelwindow.h");
     println!("cargo::rerun-if-changed=cpp/panelwindow.cpp");
+    println!("cargo::rerun-if-changed=cpp/ipc.h");
+    println!("cargo::rerun-if-changed=cpp/ipc.cpp");
+    println!("cargo::rerun-if-changed=cpp/icons.cpp");
 }

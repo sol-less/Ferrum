@@ -1,7 +1,9 @@
 import QtQuick
 import QtQml
 import Ferrum.Shell
-import Ferrum
+import Ferrum.Hyprland
+import Ferrum.Mpris
+import Ferrum.Notifications
 
 Instantiator {
     model: Screens.screens

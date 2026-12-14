@@ -1,5 +1,6 @@
 import QtQml
-import Ferrum
+import Ferrum.Mpris
+import Ferrum.Notifications
 
 QtObject {
     id: root

@@ -1,6 +1,6 @@
 import QtQuick
 import QtQuick.Window
-import Ferrum
+import Ferrum.Runtime
 
 Window {
     width: 420

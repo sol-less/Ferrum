@@ -1,5 +1,5 @@
 import QtQml
-import Ferrum
+import Ferrum.Hyprland
 
 QtObject {
     id: root

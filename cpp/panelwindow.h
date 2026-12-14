@@ -3,10 +3,12 @@
 #include <QtCore/QObject>
 #include <QtCore/QString>
 #include <QtCore/QVariantList>
+#include <QtGui/QRegion>
 #include <QtGui/QScreen>
 #include <QtQml/QQmlListProperty>
 #include <QtQml/QQmlParserStatus>
 #include <QtQml/qqml.h>
+#include <QtQuick/QQuickItem>
 #include <QtQuick/QQuickWindow>
 
 namespace ferrum {
@@ -81,6 +83,7 @@ class PanelWindow : public QQuickWindow, public QQmlParserStatus
     Q_PROPERTY(int keyboard READ keyboard WRITE setKeyboard NOTIFY keyboardChanged)
     Q_PROPERTY(int exclusiveZone READ exclusiveZone WRITE setExclusiveZone NOTIFY exclusiveZoneChanged)
     Q_PROPERTY(QString scope READ scope WRITE setScope NOTIFY scopeChanged)
+    Q_PROPERTY(QQuickItem *mask READ maskItem WRITE setMaskItem NOTIFY maskChanged)
     Q_PROPERTY(ferrum::PanelAnchors *anchors READ anchors CONSTANT)
     Q_PROPERTY(ferrum::PanelMargins *margins READ margins CONSTANT)
 
@@ -116,6 +119,8 @@ public:
     void setExclusiveZone(int value);
     QString scope() const { return m_scope; }
     void setScope(const QString &value);
+    QQuickItem *maskItem() const { return m_mask; }
+    void setMaskItem(QQuickItem *item);
     PanelAnchors *anchors() const { return m_anchors; }
     PanelMargins *margins() const { return m_margins; }
 
@@ -127,11 +132,15 @@ signals:
     void keyboardChanged();
     void exclusiveZoneChanged();
     void scopeChanged();
+    void maskChanged();
 
 private:
+    void updateMask();
     static void appendData(QQmlListProperty<QObject> *list, QObject *object);
     void apply();
 
+    QQuickItem *m_mask = nullptr;
+    QRegion m_appliedMask;
     PanelAnchors *m_anchors;
     PanelMargins *m_margins;
     bool m_wantVisible = false;
